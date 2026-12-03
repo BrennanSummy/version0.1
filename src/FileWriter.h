@@ -1,5 +1,6 @@
 #pragma once
 #include "constants.h"
+#include "Simulation.h"
 #include <iostream>
 #include <fstream>
 #include <string>
@@ -41,7 +42,7 @@ class FileWriter
         f.close();
     }
 
-    void saveBoardArray(const char (&board_ref)[2][bHeight][bWidth])
+    void saveBoardArray(Simulation &sim)
     {
         std::ofstream f(dir + m_subdir + m_fileName + ".csv",std::ios::app);
 
@@ -52,7 +53,7 @@ class FileWriter
                 for (int i = 0; i < bWidth; i++)
                 {
                     // Write this element to the file
-                    f << board_ref[top][j][i] << ",";
+                    f << sim.get_m_board(i,j,top) << ",";
                 }
                 f << "\n";
             }

@@ -94,7 +94,7 @@ void main()
    }
    if(showTop && showBot)
    {
-   FragColor = mix(topColor,botColor,0.2);
+   FragColor = mix(topColor,botColor,0.35);
    }
    else if(showTop && !showBot)
    {

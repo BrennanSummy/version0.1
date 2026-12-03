@@ -31,7 +31,7 @@ void MainWindow::setupWindow()
     //////////////////////////////////////////////////////                  Title               Min   Max  Default                          Steps
     kTSlider                        = new ParameterSlider("kT"               ,     0.01,    5, default_kT                      ,   100, parameterArea);
     nearestNeighborSlider           = new ParameterSlider("N-Neighbor factor",      0.1,    2, default_intraLayerFirstNeighbor ,   100, parameterArea);
-    secondNearestNeighborSlider     = new ParameterSlider("2nd-N-Neighbor factor",  0.1,    2, default_intraLayerSecondNeighbor,   100, parameterArea);
+    secondNearestNeighborSlider     = new ParameterSlider("2nd-N-Neighbor factor",  0.0,    2, default_intraLayerSecondNeighbor,   100, parameterArea);
     crossLayerComplementSlider      = new ParameterSlider("CL Complement "   ,       -1,    1, default_tension                 ,   100, parameterArea);
     crossLayerNeighborSlider        = new ParameterSlider("CL N-Neighbor"    ,       -1,    1, default_crossLayerNeighbor      ,   100, parameterArea);
     crossLayerSecondNeighborSlider  = new ParameterSlider("CL 2nd-N-Neighbor",       -1,    1, default_crossLayerNeighbor      ,   100, parameterArea);
@@ -127,7 +127,7 @@ void MainWindow::setupWindow()
     connect(startStopButton,&PushButton::buttonPressed   ,this, &MainWindow::startStop);
 
     // Connect test button to test function
-    connect(testButton,&PushButton::buttonPressed   ,m_renderArea->m_sim, &Simulation::randomStepGPU);
+    connect(testButton,&PushButton::buttonPressed   ,this, &MainWindow::saveSimBoard);
 
     // Connect the MainWindow start signal to the QTimer
     connect(this,&MainWindow::startStopFrameTimer   ,updateTimer, &UpdateTimer::toggle);
@@ -219,11 +219,11 @@ void MainWindow::startStop()
 void MainWindow::startFileRecord(ParameterDict paramDict)
 {
     // set all of the params
-    m_renderArea->m_sim->updateNearestNeighbor          (paramDict.dict.at("iNN" ));
-    m_renderArea->m_sim->updateSecondNearestNeighbor    (paramDict.dict.at("i2NN"));
-    m_renderArea->m_sim->updateCrossLayerNearestNeighbor(paramDict.dict.at("cNN" ));
+    m_renderArea->m_sim->updateNearestNeighbor                (paramDict.dict.at("iNN" ));
+    m_renderArea->m_sim->updateSecondNearestNeighbor          (paramDict.dict.at("i2NN"));
+    m_renderArea->m_sim->updateCrossLayerNearestNeighbor      (paramDict.dict.at("cNN" ));
     m_renderArea->m_sim->updateCrossLayerSecondNearestNeighbor(paramDict.dict.at("c2NN"));
-    m_renderArea->m_sim->updateCrossLayerComplement     (paramDict.dict.at("cC"  ));
+    m_renderArea->m_sim->updateCrossLayerComplement           (paramDict.dict.at("cC"  ));
 
 
     // Construct a name that communicates params
@@ -246,6 +246,13 @@ void MainWindow::stepFileForward()
         // send to simulation
         m_renderArea->m_sim->updateTemp(kT);
         if(m_stepIndex%grabScreenPeriodInSteps == 0)
+        {
+            std::ostringstream osStream;
+            osStream << "logs/bulk/pics/" << m_fileWriter.getName() << "_" << m_stepIndex;
+            std::string name = osStream.str(); 
+            m_renderArea-> printToImageFile(name);
+        }
+        if((m_stepIndex < 3150) && (m_stepIndex > 2700) && (m_stepIndex%50 == 0))
         {
             std::ostringstream osStream;
             osStream << "logs/bulk/pics/" << m_fileWriter.getName() << "_" << m_stepIndex;
@@ -301,6 +308,11 @@ void MainWindow::initiateNextFile()
     // BOARD SAVE m_fileWriter.setNewFileName("rand_board");
     // BOARD SAVE m_fileWriter.saveBoardArray(m_renderArea->m_sim->m_board);
     // BOARD SAVE m_fileWriter.setNewFileName(old_name);
+}
+
+void MainWindow::saveSimBoard()
+{
+    m_fileWriter.saveBoardArray(*m_renderArea->m_sim);
 }
 
 void MainWindow::parameterListsToParameterDictMap()

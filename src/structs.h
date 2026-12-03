@@ -6,6 +6,7 @@
 #include <memory>
 #include <vector>
 #include <chrono>
+#include <algorithm>
 struct elementCoords;
 struct edgeCoords
 {
@@ -386,6 +387,7 @@ struct ParameterDict
         }
         std::string str = osStream.str();
         str.pop_back();
+        std::replace(str.begin(),str.end(),'.','p');
         // SHOULD REPLACE . WITH p
         return str;
     }

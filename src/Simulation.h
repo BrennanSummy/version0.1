@@ -15,7 +15,6 @@
 #include "BoundaryCounter.h"
 #include "constants.h"
 #include "structs.h"
-#include "FileWriter.h"
 #ifndef Q_MOC_RUN
 #include <sycl/sycl.hpp>
 #include <oneapi/dpl/random>
@@ -42,6 +41,9 @@ class Simulation: public QWidget
         // The step function calculates the board state for the next timestep.
         void randomStep();
         void randomStepGPU();
+
+        // GET BOARD ELEMENT
+        char get_m_board(int i, int j, bool top);
 
         //////////////////// Update Functions ////////////////////
         // This updates the value of kT to the given value.
@@ -291,6 +293,5 @@ class Simulation: public QWidget
         char roll();
 
         // Get or set a board value
-        char get_m_board(int i, int j, bool top);
         void set_m_board(int i, int j, bool top, char val);
 };

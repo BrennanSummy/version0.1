@@ -6,6 +6,7 @@
 #include <QCheckBox>
 #include <QLineEdit>
 #include <unordered_map>
+#include "FileWriter.h"
 #include "ParameterSlider.h"
 #include "PushButton.h"
 #include "TextBox.h"
@@ -44,6 +45,7 @@ private:
     void startFileRecord(ParameterDict paramDict);
     void stepFileForward();
     void initiateNextFile();
+    void saveSimBoard();
     void parameterListsToParameterDictMap();
     void startStop();
     //std::vector<ParameterList> parameterLists;

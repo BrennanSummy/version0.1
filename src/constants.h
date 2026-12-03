@@ -33,16 +33,16 @@ const int stepSizeInCheckerboardUpdates = 9;
 const int scanBoundsPeriodInSteps = 1000;
 
 // Number of reads to do between screenshots
-const int grabScreenPeriodInSteps = 2000;
+const int grabScreenPeriodInSteps = 500;
 
 // Number of reads to take per file/parameter set
-const int readsPerFile = 30001;
+const int readsPerFile = 4001;
 
 
 // Names of parameters to be looped through for data collection. This vector is referenced in the Textbox class
 inline const std::vector<std::string> paramNames = {"iNN","i2NN","cNN","c2NN","cC"};
 
-const double start_kT = 5;
-const double end_kT   = 0.1;
+const double start_kT = 15; //5
+const double end_kT   = 0.3;
 
-const int kT_rampLength = 9000;
+const int kT_rampLength = 4000;

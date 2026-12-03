@@ -5,35 +5,27 @@ Simulation::Simulation(double kT, double tensionFactor, double intraLayerNearest
 m_kT(kT), m_tensionFactor(tensionFactor), m_nearestNeighborFactor(intraLayerNearestNeighbor), m_crossLayerComplementFactor(crossLayerComplement),m_crossLayerNearestNeighborFactor(crossLayerNearestNeighbor),
 m_crossLayerBoundaryFactor(crossLayerBoundaryFactor)
 {
-    //initBoard();
     //updateBoundaryBoardViaScan();
-    reset();
-    setDebugBoardToBoundaryBoard();
+    //reset();
+    initBoard();
+    //setDebugBoardToBoundaryBoard();
     //printBoardWithBoundary();
-    clearNeighborVals();
+    //clearNeighborVals();
     // debug
 
-    
-    //// First File Setup
-    //double newTemp    = temps            [0];
-    //double newNNF     = nearestNeighborFs[0];
-    //double newTension = tensionFs        [0];
-    //// Update the relevant parameters
-    //updateTemp(newTemp);
-    //updateNearestNeighbor(newNNF);
-    //updateTension(newTension);
-
-    //std::ostringstream osStream;
-    //osStream << newTemp << "," << newNNF << "," << newTension;
-    //std::string newName = osStream.str();
-    //// Create new file, reset board, and unpause
-    //resetWithNewName(newName);
-    engines = sycl::malloc_device<oneapi::dpl::minstd_rand>((bWidth-noUpdateOffset)*(bHeight-noUpdateOffset),q);
+    int randSize = 2*bArea;
+    // Make random number generator engines for each updating pixel (associating these with GPU workers keeps updating uncorrelated)
+    engines = sycl::malloc_device<oneapi::dpl::minstd_rand>(randSize,q);
+    //engines = sycl::malloc_device<oneapi::dpl::minstd_rand>((bWidth-noUpdateOffset)*(bHeight-noUpdateOffset),q);
     auto* engs = engines;
     q.submit([&](sycl::handler& cgh) {
-    cgh.parallel_for(sycl::range<1>((bWidth-noUpdateOffset)*(bHeight-noUpdateOffset)), [=](sycl::id<1> idx) {
-        // Initialize with a base seed plus a unique sequence offset per site
-        engs[idx] = oneapi::dpl::minstd_rand(42, idx[0] * 16);
+    cgh.parallel_for(sycl::range<1>(randSize), [=](sycl::id<1> idx) {
+        // Random seed per site
+        auto seed = static_cast<oneapi::dpl::minstd_rand::result_type>(idx[0] + 1);
+        auto uniqueSeed = seed ^ (idx[0] * 2654435761u); // Knuth multiplier
+        // Make an array of random integers (1 for each site) to init the engines
+        engs[idx] = oneapi::dpl::minstd_rand(uniqueSeed);
+        //engs[idx] = oneapi::dpl::minstd_rand(seed);
     });
     }).wait();
 
@@ -43,31 +35,75 @@ m_crossLayerBoundaryFactor(crossLayerBoundaryFactor)
 
 void Simulation::initBoard()
 {
-    // Easy ~half A quarter B quarter C default initialization
+    float prob = 0.99;
+    char bound_char = 'A';
+    char bound_char_2 = 'B';
     for (int i = 0; i < m_width; i++)
     {
         for (int j = 0; j < m_height; j++)
         {
-            if((j<=noUpdateOffset || i<=noUpdateOffset) || (j>m_height-1-noUpdateOffset || i > m_width-1-noUpdateOffset))
+            if((j<noUpdateOffset || j>m_height-1-noUpdateOffset) || (i<noUpdateOffset || i > m_width-1-noUpdateOffset))
             {
-                if(i>bWidth/2)
+                if((j<=noUpdateOffset || j>m_height-1-noUpdateOffset))
                 {
-                    if(j>bHeight/2)
+                    if(uniform_real(rand_generator) > prob)
                     {
-                        set_m_board(i,j,0,'B');
-                        set_m_board(i,j,1,'C');
+                        //int idx = uniform_3(rand_generator);
+                        //bound_char = m_X[idx];
+                        // The below decorrelates the two layers
+                        //idx = uniform_3(rand_generator);
+                        //bound_char_2 = m_X[(idx+1)%3];
                     }
-                    else
-                    {
-                        set_m_board(i,j,0,'A');
-                        set_m_board(i,j,1,'B');
-                    }
+                    int idx = uniform_3(rand_generator);
+                    bound_char = m_X[idx];
+                    // The below decorrelates the two layers
+                    idx = uniform_3(rand_generator);
+                    bound_char_2 = m_X[(idx+1)%3];
+                    set_m_board(i,j,0,bound_char);
+                    set_m_board(i,j,1,bound_char_2);
                 }
                 else
                 {
-                    set_m_board(i,j,0,'C');
-                    set_m_board(i,j,1,'A');
+                    if(uniform_real(rand_generator) > pow(prob,4))
+                    {
+                        //int idx = uniform_3(rand_generator);
+                        //bound_char = m_X[idx];
+                        // The below decorrelates the two layers
+                        //idx = uniform_3(rand_generator);
+                        //bound_char_2 = m_X[(idx+1)%3];
+                    }
+                    //if(i>0)
+                    if(i>=0)
+                    {
+                        int idx = uniform_3(rand_generator);
+                        bound_char = m_X[idx];
+                        // The below decorrelates the two layers
+                        idx = uniform_3(rand_generator);
+                        bound_char_2 = m_X[(idx+1)%3];
+                        set_m_board(i,j,0,bound_char);
+                        set_m_board(i,j,1,bound_char_2);
+                        //set_m_board(i-1,j,0,bound_char);
+                        //set_m_board(i-1,j,1,bound_char_2);
+                    }
                 }
+                //if(i>bWidth/2)
+                //{
+                //    if(j>bHeight/2)
+                //    {
+                //        set_m_board(i,j,0,'B');
+                //        set_m_board(i,j,1,'C');
+                //    }
+                //    else
+                //    {
+                //        set_m_board(i,j,0,'A');
+                //        set_m_board(i,j,1,'B');
+                //    }
+                //}
+                //else
+                //{
+                //    set_m_board(i,j,0,'C');
+                //    set_m_board(i,j,1,'A');
+                //}
             }
             else if(true)
             {
@@ -85,8 +121,8 @@ void Simulation::reset()
 {
     // Reset the board
     initBoard();
-    //loadBoardFromFile(dir+"rand_board_1.csv");
-    updateBoundaryBoardViaScan();
+    //loadBoardFromFile(dir+"rand_board_512_correlated.csv");
+    //updateBoundaryBoardViaScan();
 }
 
 void Simulation::updateBoundaryBoardViaScan()
@@ -1145,16 +1181,14 @@ void Simulation::randomStep()
 
 void Simulation::randomStepGPU()
 {
-    if(m_reads%1000==1)
-    {
-        tBegin = std::chrono::high_resolution_clock::now();
-    }
-
-
+    //if(m_reads%1000==1)
+    //{
+    //    tBegin = std::chrono::high_resolution_clock::now();
+    //}
 
     // Carry out the update checkerboard by checkerboard, choosing a random one each time
     //for (int subStep = 0; subStep < stepSizeInCheckerboardUpdates; subStep++)
-    for (int subStep = 0; subStep < 2000; subStep++)
+    for (int subStep = 0; subStep < 2000; subStep++) //2000
     {
         // Pick random checkerboard
         int cRand = uniform_int_checker(rand_generator);
@@ -1181,16 +1215,13 @@ void Simulation::updateCheckerboard(int checkerBoardIndex, bool top)
     const int div = 3*numPerRow;
     const int vertSpace = 3*bWidth;
 
-    //std::uint32_t rand_seed = 666;
-    //std::uint32_t rand_seed = gpu_update_seed(rand_generator);
-    // Print the device being used
-    //std::cout << q.get_device().get_info<sycl::info::device::name>() << "\n";
-    // Make a range to iterate over
-    //auto rg = sycl::range<1>{2*bArea};
     auto rg = sycl::range<1>{(size_t)numPerRow*numRows};
-    // copy the board into buffer
-    //sycl::buffer<char,1> buf{m_board,2*bArea};
-
+    // Reference all the things that have to go in the parallel for loop
+    float kT = m_kT;
+    float f_iNN = m_nearestNeighborFactor;
+    float f_cNN = m_crossLayerNearestNeighborFactor;
+    float f_i2NN = m_secondNearestNeighborFactor;
+    float f_c2NN = m_crossLayerSecondNearestNeighborFactor;
     char* m_board_ptr = m_board;
 
     auto* engs = engines;
@@ -1206,11 +1237,6 @@ void Simulation::updateCheckerboard(int checkerBoardIndex, bool top)
                 {
                     // Calculate the board index based on the sparse 1-in-9 checkerboard
                     int baseIdx = (3*idx)%(div) + (3*idx / div)*(vertSpace) + offset;
-                    float f_iNN = 1;
-                    float f_cNN = -0.8;
-                    float f_i2NN = 0.4;
-                    float f_c2NN = -0.3;
-                    float kT = 0.3;
                     ////////////////////////////////////////////////////////////////////////////////////////////////////
                     // NEAREST-NEIGHBOR
                     // CROSS LAYER NEAREST-NEIGHBOR
@@ -1243,63 +1269,67 @@ void Simulation::updateCheckerboard(int checkerBoardIndex, bool top)
                     };
                     for (int i = 0; i<6; i++)
                     {
+                        char iNeighbor  = m_board_ptr[nId[i]];
+                        char cNeighbor  = m_board_ptr[(nId[i]+bArea)%bTotal];
+                        char i2Neighbor = m_board_ptr[n2Id[i]];
+                        char c2Neighbor = m_board_ptr[(n2Id[i]+bArea)%bTotal];
                         // in-layer 1
-                        if(m_board_ptr[nId[i]]!='A')
+                        if(iNeighbor=='A')
                         {
                             iNN_A_Count++;
                         }
-                        // cross-layer 1
-                        if(m_board_ptr[(nId[i]+bArea)%bTotal]!='A')
-                        {
-                            cNN_A_Count++;
-                        }
                         // in-layer 1
-                        if(m_board_ptr[nId[i]]!='B')
+                        else if(iNeighbor=='B')
                         {
                             iNN_B_Count++;
                         }
-                        // cross-layer 1
-                        if(m_board_ptr[(nId[i]+bArea)%bTotal]!='B')
-                        {
-                            cNN_B_Count++;
-                        }
                         // in-layer 1
-                        if(m_board_ptr[nId[i]]!='C')
+                        else if(iNeighbor=='C')
                         {
                             iNN_C_Count++;
                         }
                         // cross-layer 1
-                        if(m_board_ptr[(nId[i]+bArea)%bTotal]!='C')
+                        if(cNeighbor=='A')
+                        {
+                            cNN_A_Count++;
+                        }
+                        // cross-layer 1
+                        else if(cNeighbor=='B')
+                        {
+                            cNN_B_Count++;
+                        }
+                        // cross-layer 1
+                        else if(cNeighbor=='C')
                         {
                             cNN_C_Count++;
                         }
                         // in-layer 2
-                        if(m_board_ptr[n2Id[i]]!='A')
+                        if(i2Neighbor=='A')
                         {
                             i2NN_A_Count++;
                         }
-                        // cross-layer 2
-                        if(m_board_ptr[(n2Id[i]+bArea)%bTotal]!='A')
-                        {
-                            c2NN_A_Count++;
-                        }
                         // in-layer 2
-                        if(m_board_ptr[n2Id[i]]!='B')
+                        else if(i2Neighbor=='B')
                         {
                             i2NN_B_Count++;
                         }
-                        // cross-layer 2
-                        if(m_board_ptr[(n2Id[i]+bArea)%bTotal]!='B')
-                        {
-                            c2NN_B_Count++;
-                        }
                         // in-layer 2
-                        if(m_board_ptr[n2Id[i]]!='C')
+                        else if(i2Neighbor=='C')
                         {
                             i2NN_C_Count++;
                         }
                         // cross-layer 2
-                        if(m_board_ptr[(n2Id[i]+bArea)%bTotal]!='C')
+                        if(c2Neighbor=='A')
+                        {
+                            c2NN_A_Count++;
+                        }
+                        // cross-layer 2
+                        else if(c2Neighbor=='B')
+                        {
+                            c2NN_B_Count++;
+                        }
+                        // cross-layer 2
+                        else if(c2Neighbor=='C')
                         {
                             c2NN_C_Count++;
                         }
@@ -1307,53 +1337,70 @@ void Simulation::updateCheckerboard(int checkerBoardIndex, bool top)
                     // Finish the second nearest neighbor loop
                     for (int i = 6; i<12; i++)
                     {
+                        char i2Neighbor = m_board_ptr[n2Id[i]];
+                        char c2Neighbor = m_board_ptr[(n2Id[i]+bArea)%bTotal];
                         // in-layer 2
-                        if(m_board_ptr[n2Id[i]]!='A')
+                        if(i2Neighbor=='A')
                         {
                             i2NN_A_Count++;
                         }
-                        // cross-layer 2
-                        if(m_board_ptr[(n2Id[i]+bArea)%bTotal]!='A')
-                        {
-                            c2NN_A_Count++;
-                        }
                         // in-layer 2
-                        if(m_board_ptr[n2Id[i]]!='B')
+                        else if(i2Neighbor=='B')
                         {
                             i2NN_B_Count++;
                         }
-                        // cross-layer 2
-                        if(m_board_ptr[(n2Id[i]+bArea)%bTotal]!='B')
-                        {
-                            c2NN_B_Count++;
-                        }
                         // in-layer 2
-                        if(m_board_ptr[n2Id[i]]!='C')
+                        else if(i2Neighbor=='C')
                         {
                             i2NN_C_Count++;
                         }
                         // cross-layer 2
-                        if(m_board_ptr[(n2Id[i]+bArea)%bTotal]!='C')
+                        if(c2Neighbor=='A')
+                        {
+                            c2NN_A_Count++;
+                        }
+                        // cross-layer 2
+                        else if(c2Neighbor=='B')
+                        {
+                            c2NN_B_Count++;
+                        }
+                        // cross-layer 2
+                        else if(c2Neighbor=='C')
                         {
                             c2NN_C_Count++;
                         }
                     }
                     // NEAREST-NEIGHBOR
-                    float E_iNN_A = f_iNN*iNN_A_Count;
-                    float E_iNN_B = f_iNN*iNN_B_Count;
-                    float E_iNN_C = f_iNN*iNN_C_Count;
-                    float E_cNN_A = f_cNN*cNN_A_Count;
-                    float E_cNN_B = f_cNN*cNN_B_Count;
-                    float E_cNN_C = f_cNN*cNN_C_Count;
+                    float E_iNN_A = f_iNN*(6-iNN_A_Count);
+                    float E_iNN_B = f_iNN*(6-iNN_B_Count);
+                    float E_iNN_C = f_iNN*(6-iNN_C_Count);
+                    float E_cNN_A = f_cNN*(6-cNN_A_Count);
+                    float E_cNN_B = f_cNN*(6-cNN_B_Count);
+                    float E_cNN_C = f_cNN*(6-cNN_C_Count);
                     // 2nd-NEAREST-NEIGHBOR
-                    float E_i2NN_A = f_i2NN*i2NN_A_Count;
-                    float E_i2NN_B = f_i2NN*i2NN_B_Count;
-                    float E_i2NN_C = f_i2NN*i2NN_C_Count;
-                    float E_c2NN_A = f_c2NN*c2NN_A_Count;
-                    float E_c2NN_B = f_c2NN*c2NN_B_Count;
-                    float E_c2NN_C = f_c2NN*c2NN_C_Count;
+                    float E_i2NN_A = f_i2NN*(12-i2NN_A_Count);
+                    float E_i2NN_B = f_i2NN*(12-i2NN_B_Count);
+                    float E_i2NN_C = f_i2NN*(12-i2NN_C_Count);
+                    float E_c2NN_A = f_c2NN*(12-c2NN_A_Count);
+                    float E_c2NN_B = f_c2NN*(12-c2NN_B_Count);
+                    float E_c2NN_C = f_c2NN*(12-c2NN_C_Count);
                     ////////////////////////////////////////////////////////////////////////////////////////////////////
 
+                    // TESTING LATTICE INTERACTION float E_GRAPHENE_A = 0;
+                    // TESTING LATTICE INTERACTION float E_GRAPHENE_B = 0;
+                    // TESTING LATTICE INTERACTION float E_GRAPHENE_C = 0;
+                    // TESTING LATTICE INTERACTION if(m_board_ptr[baseIdx]!='A')
+                    // TESTING LATTICE INTERACTION {
+                    // TESTING LATTICE INTERACTION     E_GRAPHENE_A = f_GRAPHENE;
+                    // TESTING LATTICE INTERACTION }
+                    // TESTING LATTICE INTERACTION if(m_board_ptr[baseIdx]!='B')
+                    // TESTING LATTICE INTERACTION {
+                    // TESTING LATTICE INTERACTION     E_GRAPHENE_B = f_GRAPHENE;
+                    // TESTING LATTICE INTERACTION }
+                    // TESTING LATTICE INTERACTION if(m_board_ptr[baseIdx]!='C')
+                    // TESTING LATTICE INTERACTION {
+                    // TESTING LATTICE INTERACTION     E_GRAPHENE_C = f_GRAPHENE;
+                    // TESTING LATTICE INTERACTION }
                     ////////////////////////////////////////////////////////////////////////////////////////////////////
                     // 2nd NEAREST-NEIGHBOR
                     ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1361,55 +1408,50 @@ void Simulation::updateCheckerboard(int checkerBoardIndex, bool top)
                     // CROSS LAYER 2nd NEAREST-NEIGHBOR
                     ////////////////////////////////////////////////////////////////////////////////////////////////////
                     // PROBABILITY CALCULATION
-                    float E_A = E_iNN_A + E_cNN_A + E_i2NN_A + E_c2NN_A;
-                    float E_B = E_iNN_B + E_cNN_B + E_i2NN_B + E_c2NN_B;
-                    float E_C = E_iNN_C + E_cNN_C + E_i2NN_C + E_c2NN_C;
+                    float E_A = E_iNN_A + E_cNN_A + E_i2NN_A + E_c2NN_A;// + E_GRAPHENE_A;
+                    float E_B = E_iNN_B + E_cNN_B + E_i2NN_B + E_c2NN_B;// + E_GRAPHENE_B;
+                    float E_C = E_iNN_C + E_cNN_C + E_i2NN_C + E_c2NN_C;// + E_GRAPHENE_C;
                     float B_A = sycl::exp(-E_A/kT);
                     float B_B = sycl::exp(-E_B/kT);
                     float B_C = sycl::exp(-E_C/kT);
-                    float Z = B_A + B_B + B_C;
+                    float Z   = B_A + B_B + B_C;
                     float P_A = B_A/Z;
                     float P_B = B_B/Z;
                     float P_C = B_C/Z;
                     // ROLL
-                    // Random number offset
-                    std::uint64_t offset = idx.get_linear_id();
+                    ////////////////////////////////////////////////////////////////////////////////////////////////////
 
                     // Random number engine
-                    //oneapi::dpl::minstd_rand engine(rand_seed, offset);
-                    oneapi::dpl::minstd_rand& engine = engs[idx];
+                    oneapi::dpl::minstd_rand& engine = engs[baseIdx];
                     // Uniform real distribution from 0 to 1
-                    oneapi::dpl::uniform_real_distribution<float> unif;
+                    oneapi::dpl::uniform_real_distribution<float> unif(0.0,P_A+P_B+P_C);
 
                     float r = unif(engine);
-                    ///*
+
                     if(r < P_A)
                     {
                         m_board_ptr[baseIdx] = 'A';
                     }
-                    else if(P_A <= r && r < P_A + P_B)
+                    else
                     {
-                        m_board_ptr[baseIdx] = 'B';
+                        r = r- P_A;
+                        if(r < P_B)
+                        {
+                            m_board_ptr[baseIdx] = 'B';
+                        }
+                        else
+                        {
+                            m_board_ptr[baseIdx] = 'C';
+                        }
                     }
-                    else if(P_A + P_B <= r)
-                    {
-                        m_board_ptr[baseIdx] = 'C';
-                    }
-                    //*/
+                    ////////////////////////////////////////////////////////////////////////////////////////////////////
+
                 }
             );
         }
     ).wait();
     }
     
-    //sycl::host_accessor result{buf};
-
-    //for (int i = 0; i < bArea; i++)
-    //{
-        //m_board[i] = result[i];
-    //}
-
-    //printBoard();
 }
 
 char Simulation::get_m_board(int i, int j, bool top)
@@ -1592,6 +1634,7 @@ void Simulation::loadBoardFromFile(std::string filename)
             std::getline(f,line); 
             if(line[0] == '-')
             {
+                std::cout << "skipping middle line" << std::endl;
                 // this effectively skips the line between layers
                 j--;
             }
