@@ -13,13 +13,11 @@ m_crossLayerBoundaryFactor(crossLayerBoundaryFactor)
     //clearNeighborVals();
     // debug
 
-    int randSize = 2*bArea;
     // Make random number generator engines for each updating pixel (associating these with GPU workers keeps updating uncorrelated)
-    engines = sycl::malloc_device<oneapi::dpl::minstd_rand>(randSize,q);
-    //engines = sycl::malloc_device<oneapi::dpl::minstd_rand>((bWidth-noUpdateOffset)*(bHeight-noUpdateOffset),q);
+    engines = sycl::malloc_device<oneapi::dpl::minstd_rand>(bTotal,q);
     auto* engs = engines;
     q.submit([&](sycl::handler& cgh) {
-    cgh.parallel_for(sycl::range<1>(randSize), [=](sycl::id<1> idx) {
+    cgh.parallel_for(sycl::range<1>(bTotal), [=](sycl::id<1> idx) {
         // Random seed per site
         auto seed = static_cast<oneapi::dpl::minstd_rand::result_type>(idx[0] + 1);
         auto uniqueSeed = seed ^ (idx[0] * 2654435761u); // Knuth multiplier
@@ -41,7 +39,8 @@ void Simulation::initBoard()
     {
         for (int j = 0; j < m_height; j++)
         {
-            if((j<noUpdateOffset || j>m_height-1-noUpdateOffset) || (i<noUpdateOffset || i > m_width-1-noUpdateOffset))
+            //if((j<noUpdateOffset || j>m_height-1-noUpdateOffset) || (i<noUpdateOffset || i > m_width-1-noUpdateOffset))
+            if(false)
             {
                 if((j<=noUpdateOffset || j>m_height-1-noUpdateOffset))
                 {
@@ -1461,6 +1460,11 @@ char Simulation::get_m_board(int i, int j, bool top)
 void Simulation::set_m_board(int i, int j, bool top, char val)
 {
     int idx = j*bWidth + i + bArea*top;
+    m_board[idx] = val;
+}
+void Simulation::set_m_board(elementCoords elem, bool top, char val)
+{
+    int idx = elem.j*bWidth + elem.i + bArea*top;
     m_board[idx] = val;
 }
 

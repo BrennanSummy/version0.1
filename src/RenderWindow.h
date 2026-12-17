@@ -80,6 +80,10 @@ private:
     bool m_showBot;
 
     Position m_mouseInitPosition;
+    Position m_transformedDiag={1,1};
+    int m_colorSelect = 0;
+    bool m_topBottomSelect = 1;
+    const char m_X[3] = {'A', 'B', 'C'};
     int m_w;
     int m_h;
     // Defaults inherited by MainWindow

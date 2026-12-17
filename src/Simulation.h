@@ -71,6 +71,9 @@ class Simulation: public QWidget
 
         // Reset the boards
         void reset();
+        // Get or set a board value
+        void set_m_board(int i, int j, bool top, char val);
+        void set_m_board(elementCoords elem, bool top, char val);
         //////////////////// Update Functions ////////////////////
 
         // Make a queue
@@ -292,6 +295,4 @@ class Simulation: public QWidget
         // Uses the probabilties array and the uniform distribution to pick a domain for the current element
         char roll();
 
-        // Get or set a board value
-        void set_m_board(int i, int j, bool top, char val);
 };

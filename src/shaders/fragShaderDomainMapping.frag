@@ -35,7 +35,7 @@ const vec4 backgroundColor = vec4(0.5,0.5,0.5,1.0);
 
 void main() 
 {
-   float horizontalOffset = -(0.5/bWidth)*floor(bHeight * TexCoord.y);
+   float horizontalOffset =-(0.5/bWidth)*floor(bHeight * TexCoord.y);
    vec2 shiftedPosition = vec2(TexCoord.x + horizontalOffset, TexCoord.y);
 
    // RGBA [0,1]
@@ -94,7 +94,7 @@ void main()
    }
    if(showTop && showBot)
    {
-   FragColor = mix(topColor,botColor,0.35);
+   FragColor = mix(topColor,botColor,0.30);
    }
    else if(showTop && !showBot)
    {

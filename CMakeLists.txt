@@ -81,7 +81,8 @@ target_link_libraries(${EXECUTABLE_NAME} PRIVATE ${STATIC_LIB_NAME})
 
 # Define macros for file directories
 target_compile_definitions(${STATIC_LIB_NAME} PRIVATE 
-	SHADER_PATH="${CMAKE_INSTALL_PREFIX}/share/${PROJECT_NAME}/shaders/"
+	#SHADER_PATH="${CMAKE_INSTALL_PREFIX}/share/${PROJECT_NAME}/shaders/"
+	SHADER_PATH="/home/b_lin/Documents/Coding/barnard-cobden-labs/ads_sim_proj/version0.1/src/shaders/";
 )
 message("Using CMake Install Prefix")
 message("${CMAKE_INSTALL_PREFIX}")

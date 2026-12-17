@@ -4,10 +4,8 @@
 
 /* The width and height of the board. The char matrix
     dimensions must be known at compile time. */
-//inline constexpr size_t bWidth  = 23;
-//inline constexpr size_t bHeight = 21;
-inline constexpr int bWidth  = 12;//512;
-inline constexpr int bHeight = 12;//512;
+inline constexpr int bWidth  = 100;//512;
+inline constexpr int bHeight = 100;//512;
 inline constexpr size_t bArea = bWidth * bHeight;
 inline constexpr size_t bTotal = 2*bArea;
 inline constexpr size_t bBWidth  = 2*bWidth -1;

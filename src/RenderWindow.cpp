@@ -81,8 +81,8 @@ void RenderWindow::initializeGL() {
 
     m_shader1->release();
 
-    // TRY MAPPING X Texture coordinate off to the right to allow parallelogram shape 
-    float texOffset = (1.0 / (float) m_sim->m_width) * (m_sim->m_height/2);
+    // Offset the right edge of the texture to allow stairstep rendering
+    float texOffset = (bHeight-1)*(0.5/((float)bWidth));
 
     std::vector<float> coolestVertices = {
         -1.0f           , -1.0f, 0.0f,              0.0f, 0.0f, // BLeft
@@ -269,7 +269,9 @@ void RenderWindow::wheelEvent(QWheelEvent* event)
 {
     if(event->modifiers() & Qt::ShiftModifier)
     {
-        std::cout << "shift mod" << std::endl;
+        std::cout << "Switched Color" << std::endl;
+        m_colorSelect +=1;
+        std::cout << "Color: " << m_X[m_colorSelect%3] << std::endl;
     }
     else // if no other key pressed
     {
@@ -322,11 +324,11 @@ void RenderWindow::leftMousePress(QMouseEvent* event)
 
 void RenderWindow::rightMousePress(QMouseEvent* event)
 {
-    float normX = (event->position().x())/(((float)m_w)/2) - 1;
-    float normY = -((event->position().y())/(((float)m_h)/2) - 1);
-
-    Position brushPos = {normX,normY};
-    brushPos.print();
+    if(event->modifiers() & Qt::ShiftModifier)
+    {
+        std::cout << "Switched Side" << std::endl;
+        m_topBottomSelect = !m_topBottomSelect;
+    }
 }
 void RenderWindow::leftMouseRelease(QMouseEvent* event)
 {
@@ -345,11 +347,37 @@ void RenderWindow::leftMouseDrag(QMouseEvent* event)
     delta = {delta.x * (2/(float)m_w), delta.y * (2/(float)m_h)};
     // move the quad vertices by that delta scaled by window resolution
     m_mesh1->additiveUpdateVertData(delta);
-    update();
 
+    update();
 }
 void RenderWindow::rightMouseDrag(QMouseEvent* event)
 {
+    float normX = (event->position().x())/(((float)m_w)/2) - 1;
+    float normY = -((event->position().y())/(((float)m_h)/2) - 1);
+
+    Position brushPos = {normX,normY};
+    //brushPos.print();
+    std::vector<Position> verts = m_mesh1->readCurrentVerts();
+    Position bottomLeftVert  = verts[0];
+    Position bottomRightVert = verts[1];
+    float quadWidth = bottomRightVert.x - bottomLeftVert.x;
+
+    Position quadPos = (brushPos.subtract(bottomLeftVert)).scale(1/quadWidth);
+    int i = floor(quadPos.x * ((3*bWidth)/(2))- quadPos.y * (bHeight/2));
+    int j = floor(quadPos.y * bHeight);
+    //std::cout<<"("<< i <<","<< j <<")"<< std::endl;
+
+    elementCoords elem(i,j);
+    if(elem.isValid())
+    {
+        for (elementCoords& e: elem.getValidSurroundingElements())
+        {
+            m_sim->set_m_board(e,m_topBottomSelect,m_X[m_colorSelect%3]);
+        }
+        //std::cout<<"Setting element"<< std::endl;
+        drawCurrentBoards();
+    }
+
 }
 
 void RenderWindow::mouseReleaseEvent(QMouseEvent* event)
