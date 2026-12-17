@@ -325,6 +325,16 @@ struct ScreenPosition
     const double y;
 };
 
+struct Position
+{
+    float x;
+    float y;
+    public:
+    Position add(Position v2){Position pos = {x+v2.x,y+v2.y}; return pos;}
+    Position subtract(Position v2){Position pos = {x-v2.x,y-v2.y}; return pos;}
+    Position scale(float scalar){Position pos = {scalar * x, scalar * y}; return pos;}
+    void print(){std::cout << x << "," << y << std::endl;}
+};
 struct ParameterList
 {
     std::string name;

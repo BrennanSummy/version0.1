@@ -21,7 +21,6 @@ public:
     void drawLastAndComputeNext();
     void computeNext();
     void drawCurrentBoards();
-    void oneKSteps();
     void recordFile(int steps, double start_kT , double end_kT, int kT_rampLength,
                     float intraNNFactor    , float intraSecondNNFactor,
                     float cComplementFactor, float cBoundaryFactor,
@@ -50,11 +49,18 @@ protected:
     void resizeGL(int w, int h) override;
     void paintGL() override;
     void wheelEvent(QWheelEvent* event) override;
+    void zoom(QWheelEvent* event);
     void mouseMoveEvent(QMouseEvent* event) override;
 private:
     void updateVertices(std::vector<float> newVertices);
     void mousePressEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
+    void leftMousePress(QMouseEvent* event);
+    void rightMousePress(QMouseEvent* event);
+    void leftMouseRelease(QMouseEvent* event);
+    void rightMouseRelease(QMouseEvent* event);
+    void leftMouseDrag(QMouseEvent* event);
+    void rightMouseDrag(QMouseEvent* event);
     Shader* m_shader1;
     Mesh* m_mesh1;
     Texture* m_textureA;
@@ -72,10 +78,8 @@ private:
     int m_showBotLoc;//TOPBOTTOMSELECT
     bool m_showTop;
     bool m_showBot;
-    //void multiThreadStep();
 
-    //QPointF mouseInitPosition;
-    Position mouseInitPosition;
+    Position m_mouseInitPosition;
     int m_w;
     int m_h;
     // Defaults inherited by MainWindow

@@ -32,6 +32,7 @@ set(SOURCE_CODE
     src/UpdateTimer.cpp
     src/TextBox.cpp
 	src/BoundaryCounter.cpp
+	src/BoardPainter.cpp
 )
 set(SOURCE_HEADERS
 	src/external/stb_image.h
@@ -49,6 +50,7 @@ set(SOURCE_HEADERS
 	src/constants.h
 	src/structs.h
 	src/FileWriter.h
+	src/BoardPainter.h
 )
 
 

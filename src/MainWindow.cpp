@@ -8,7 +8,7 @@ QMainWindow(parent),m_recording(false),m_fileWriter(){
     // Basic settings
     setWindowTitle("Simulation Window");
     // Window size
-    resize(900,800);
+    resize(1100,800);
 
     setupWindow();
 }
@@ -25,7 +25,15 @@ void MainWindow::setupWindow()
 
     // Configure parameter area
     QVBoxLayout*    parameterLayout = new QVBoxLayout(parameterArea);
-    parameterLayout->setContentsMargins(0, 0, 0, 0);
+    sliderMenuButton = new QToolButton();
+    sliderMenuButton->setText("sliders");
+    sliderMenuButton->setCheckable(true);
+    sliderMenuButton->setChecked(true);
+    sliderMenuButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    sliderMenuButton->setArrowType(Qt::DownArrow);
+    QWidget* box = new QWidget();
+    QVBoxLayout*    sliderLayout = new QVBoxLayout(box);
+    //parameterLayout->setContentsMargins(0, 0, 0, 0);
 
     // Add parameter sliders
     //////////////////////////////////////////////////////                  Title               Min   Max  Default                          Steps
@@ -34,21 +42,23 @@ void MainWindow::setupWindow()
     secondNearestNeighborSlider     = new ParameterSlider("2nd-N-Neighbor factor",  0.0,    2, default_intraLayerSecondNeighbor,   100, parameterArea);
     crossLayerComplementSlider      = new ParameterSlider("CL Complement "   ,       -1,    1, default_tension                 ,   100, parameterArea);
     crossLayerNeighborSlider        = new ParameterSlider("CL N-Neighbor"    ,       -1,    1, default_crossLayerNeighbor      ,   100, parameterArea);
-    crossLayerSecondNeighborSlider  = new ParameterSlider("CL 2nd-N-Neighbor",       -1,    1, default_crossLayerNeighbor      ,   100, parameterArea);
+    crossLayerSecondNeighborSlider  = new ParameterSlider("CL 2nd-N-Neighbor",     -0.01,  0.01, default_crossLayerNeighbor    ,   100, parameterArea);
     crossLayerBoundarySlider        = new ParameterSlider("CL Boundary"      ,     -100,  100, default_crossLayerBoundary      ,   100, parameterArea);
-    framerateSlider                 = new ParameterSlider("Framerate"        ,        1,   60, default_framerate               ,   60, parameterArea);
+    framerateSlider                 = new ParameterSlider("Framerate"        ,        1,   60, default_framerate               ,    60, parameterArea);
+    sliderLayout->setSpacing(20);
     parameterLayout->setSpacing(20);
     // left, top, right, bottom margins
-    parameterLayout->setContentsMargins(0,20,0,20);
-    parameterLayout->addWidget(kTSlider);
-    parameterLayout->addWidget(nearestNeighborSlider);
-    parameterLayout->addWidget(secondNearestNeighborSlider);
-    parameterLayout->addWidget(crossLayerComplementSlider);
-    parameterLayout->addWidget(crossLayerNeighborSlider);
-    parameterLayout->addWidget(crossLayerSecondNeighborSlider);
-    parameterLayout->addWidget(crossLayerBoundarySlider);
-    parameterLayout->addWidget(framerateSlider);
-    //parameterLayout->addWidget(slider2);
+    //sliderLayout->setContentsMargins(10,10,10,10);
+    sliderLayout->addWidget(kTSlider);
+    sliderLayout->addWidget(nearestNeighborSlider);
+    sliderLayout->addWidget(secondNearestNeighborSlider);
+    sliderLayout->addWidget(crossLayerComplementSlider);
+    sliderLayout->addWidget(crossLayerNeighborSlider);
+    sliderLayout->addWidget(crossLayerSecondNeighborSlider);
+    sliderLayout->addWidget(crossLayerBoundarySlider);
+    sliderLayout->addWidget(framerateSlider);
+    parameterLayout->addWidget(sliderMenuButton);
+    parameterLayout->addWidget(box);
 
     // Add textbox for input
     paramInputBox = new TextBox("Goofy box","Enter comma separated values to sample", this);
@@ -56,7 +66,7 @@ void MainWindow::setupWindow()
 
     // Test button
     PushButton* testButton = new PushButton("Test Function", parameterArea);
-    parameterLayout->insertWidget(1,testButton);
+    parameterLayout->insertWidget(2,testButton);
 
     // Add start/stop button
     PushButton* startStopButton = new PushButton("Start/Stop", parameterArea);
@@ -82,11 +92,11 @@ void MainWindow::setupWindow()
     parameterLayout->addStretch(1);
 
     // Add areas to splitter
-    splitter->addWidget(m_renderArea);
     splitter->addWidget(parameterArea);
+    splitter->addWidget(m_renderArea);
 
     // Set initial sizes
-    splitter->setSizes({800, 100});
+    splitter->setSizes({100, 1000});
 
     // Set central widget
     setCentralWidget(splitter);
@@ -121,19 +131,22 @@ void MainWindow::setupWindow()
     // Connect the QTimer to the renderArea update step
     connect(updateTimer, &UpdateTimer::timeIsUp, m_renderArea, &RenderWindow::drawLastAndComputeNext);
 
-    // Connect the start/stop button to the QTimer
-    //connect(startStopButton,&PushButton::buttonPressed   ,updateTimer, &UpdateTimer::toggle);
+    // Connect the start/stop signal to the QTimer
+    connect(this,&MainWindow::startStopFrameTimer   ,updateTimer, &UpdateTimer::toggle);
     // Connect the start/stop button to the main window method which decides to start recording or free playing
     connect(startStopButton,&PushButton::buttonPressed   ,this, &MainWindow::startStop);
+    // Start with timer connected to normal rendering
+    connect(updateTimer,&UpdateTimer::timeIsUp,m_renderArea,&RenderWindow::drawLastAndComputeNext);
 
     // Connect test button to test function
-    connect(testButton,&PushButton::buttonPressed   ,this, &MainWindow::saveSimBoard);
+    connect(testButton,&PushButton::buttonPressed   ,this, &MainWindow::toggleSliderShow);
 
-    // Connect the MainWindow start signal to the QTimer
-    connect(this,&MainWindow::startStopFrameTimer   ,updateTimer, &UpdateTimer::toggle);
+    connect(sliderMenuButton, &QToolButton::toggled, box, [=](bool checked)
+{
+    box->setVisible(checked);
+    sliderMenuButton->setArrowType(checked ? Qt::DownArrow : Qt::RightArrow);
+});
 
-    // Connect the MainWindow record start signal to 
-    //connect(this,&MainWindow::startRecording   ,updateTimer, &UpdateTimer::toggle);
 
    // connect(startStopButton,&PushButton::buttonPressed   ,renderArea,&RenderWindow::oneKSteps);
 
@@ -155,7 +168,7 @@ void MainWindow::setupWindow()
     }
 
     // Connect the Simulation pause/play signal to the startStopButton
-    connect(m_renderArea->m_sim,&Simulation::toggleStartStop, startStopButton, &PushButton::onPress);
+    //connect(m_renderArea->m_sim,&Simulation::toggleStartStop, startStopButton, &PushButton::onPress);
 
     // Connect Simulation saveSnapshot to renderArea method
     connect(m_renderArea->m_sim,&Simulation::saveSnapshot,m_renderArea,&RenderWindow::printToImageFile);
@@ -187,6 +200,13 @@ void MainWindow::toggleRecording()
     std::cout<<"Sliders toggled"<<std::endl;
 }
 
+void MainWindow::toggleSliderShow()
+{
+    //bool state = sliderMenu->isChecked();
+    //std::cout << "yo" << state << std::endl;
+    //sliderMenu->setChecked(!state);
+}
+
 void MainWindow::receiveParameterList(ParameterList paramList)
 {
     std::string key = paramList.name;
@@ -202,16 +222,19 @@ void MainWindow::receiveParameterList(ParameterList paramList)
 
 void MainWindow::startStop()
 {
-    //disconnect(updateTimer);
-    if(recordingCheckBox->isChecked())
+    if(recordingCheckBox->isChecked() && !recordingBool)
     {
+        disconnect(updateTimer);
         connect(updateTimer,&UpdateTimer::timeIsUp,this,&MainWindow::stepFileForward);
         parameterListsToParameterDictMap();
         initiateNextFile();
+        recordingBool = true;
     }
-    else
+    else if(!recordingCheckBox->isChecked() && recordingBool)
     {
+        disconnect(updateTimer);
         connect(updateTimer,&UpdateTimer::timeIsUp,m_renderArea,&RenderWindow::drawLastAndComputeNext);
+        recordingBool = false;
     }
     emit startStopFrameTimer();
 }

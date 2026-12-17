@@ -5,6 +5,7 @@
 #include <QTimer>
 #include <QCheckBox>
 #include <QLineEdit>
+#include <QToolButton>
 #include <unordered_map>
 #include "FileWriter.h"
 #include "ParameterSlider.h"
@@ -42,6 +43,7 @@ signals:
 private:
     void setupWindow(); 
     void toggleRecording();
+    void toggleSliderShow();
     void startFileRecord(ParameterDict paramDict);
     void stepFileForward();
     void initiateNextFile();
@@ -60,9 +62,11 @@ private:
     ParameterSlider* framerateSlider             ;
     UpdateTimer*     updateTimer;
     QCheckBox*       recordingCheckBox;
+    QToolButton*       sliderMenuButton;
     TextBox*         paramInputBox;
     RenderWindow*    m_renderArea;
     FileWriter       m_fileWriter;
 
     std::unordered_map<int,ParameterDict> m_fileIndexToParamDict;
+    bool recordingBool = false;
 };

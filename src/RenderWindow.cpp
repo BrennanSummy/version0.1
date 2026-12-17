@@ -32,27 +32,13 @@ void RenderWindow::initializeGL() {
     glClearColor(0.2f, 0.3f, 0.3f, 1.0f); // Dark teal background
 
     // 1. Initialize the Shader object and tell it which shaders to use
-    //QString mesh1VertShaderPath = "src/shaders/vertexShaderA.vert";
     std::string vPath = std::string(SHADER_PATH) + std::string("vertexShaderA.vert");
     std::string fPath = std::string(SHADER_PATH) + std::string("fragShaderDomainMapping.frag");
     QString mesh1VertShaderPath = vPath.c_str();
     QString mesh1FragShaderPath = fPath.c_str();
-    //QString mesh1FragShaderPath = "src/shaders/fragShaderA.frag";
-    //QString mesh1FragShaderPath = "src/shaders/fragShaderDomainMapping.frag";
-
-
-
-
 
     m_shader1 = new Shader();
     m_shader1->loadShaders(mesh1VertShaderPath,mesh1FragShaderPath);
-
-    // Load default values from MainWindow
-//    QObject* prnt = this->parent();
-
-    // Ensure simulation object is initialized
-    //m_sim = new Simulation(default_kT,default_tension,default_intraLayerNeighbor,default_crossLayerNeighbor,default_crossLayerBoundary);
-    //m_sim->printBoard();
 
     char* simTopData = &m_sim->m_board[1*bArea];
     char* simBotData = &m_sim->m_board[0];
@@ -70,45 +56,34 @@ void RenderWindow::initializeGL() {
     m_showBot = true;
 
     // Make texture objects
-    //std::cout << "trying to init textures" << std::endl;
-    m_textureA = new Texture("textures/ATop.png");
-    m_textureB = new Texture("textures/BTop.png");
-    m_textureC = new Texture("textures/CTop.png");
     m_boardTopTexture = new Texture(m_sim->m_width,m_sim->m_height,simTopData);
     m_boardBotTexture = new Texture(m_sim->m_width,m_sim->m_height,simBotData);
 
-    // Get the uniform location for textures ABC
-    int m_texALoc = m_shader1->getShaderProgram()->uniformLocation("texA");
-    int m_texBLoc = m_shader1->getShaderProgram()->uniformLocation("texB");
-    int m_texCLoc = m_shader1->getShaderProgram()->uniformLocation("texC");
+    // Set up textures ABC (unused at present)
+    //m_textureA = new Texture("textures/ATop.png");
+    //m_textureB = new Texture("textures/BTop.png");
+    //m_textureC = new Texture("textures/CTop.png");
+
+    //int m_texALoc = m_shader1->getShaderProgram()->uniformLocation("texA");
+    //int m_texBLoc = m_shader1->getShaderProgram()->uniformLocation("texB");
+    //int m_texCLoc = m_shader1->getShaderProgram()->uniformLocation("texC");
+
+    //m_shader1->getShaderProgram()->setUniformValue(m_texALoc,1);
+    //m_shader1->getShaderProgram()->setUniformValue(m_texBLoc,2);
+    //m_shader1->getShaderProgram()->setUniformValue(m_texCLoc,3);
+
     // Get the uniform location for board texture
     int m_boardTopTexLoc = m_shader1->getShaderProgram()->uniformLocation("boardTopTexture");
     int m_boardBotTexLoc = m_shader1->getShaderProgram()->uniformLocation("boardBotTexture");
 
     m_shader1->getShaderProgram()->setUniformValue(m_boardTopTexLoc,0);
-    m_shader1->getShaderProgram()->setUniformValue(m_texALoc,1);
-    m_shader1->getShaderProgram()->setUniformValue(m_texBLoc,2);
-    m_shader1->getShaderProgram()->setUniformValue(m_texCLoc,3);
     m_shader1->getShaderProgram()->setUniformValue(m_boardBotTexLoc,4);
 
-    //std::cout<<"boardTopTex " << m_boardTopTexLoc << std::endl;
-    //std::cout<<"texALoc " << m_texALoc << std::endl;
-    //std::cout<<"texBLoc " << m_texBLoc << std::endl;
-    //std::cout<<"texCLoc " << m_texCLoc << std::endl;
-    //std::cout<<"boardBotTex " << m_boardBotTexLoc << std::endl;
-
     m_shader1->release();
-    // Set up vertex data with positions followed by texture coords
-    //std::vector<float> coolestVertices = {
-    //    -1.0f           , -1.0f, 0.0f,          0.0f, 0.0f, // BLeft
-    //     bottomRightX   , -1.0f, 0.0f,          1.0f, 0.0f, // BRight
-    //     topLeftX       ,  topY, 0.0f,          0.0f, 1.0f, // TLeft
-    //     1.0f           ,  topY, 0.0f,          1.0f, 1.0f  // TRight
-    //};
 
     // TRY MAPPING X Texture coordinate off to the right to allow parallelogram shape 
     float texOffset = (1.0 / (float) m_sim->m_width) * (m_sim->m_height/2);
-    //float texOffset = 0;
+
     std::vector<float> coolestVertices = {
         -1.0f           , -1.0f, 0.0f,              0.0f, 0.0f, // BLeft
          1.0f           , -1.0f, 0.0f,  1.0f + texOffset, 0.0f, // BRight
@@ -136,22 +111,6 @@ void RenderWindow::resizeGL(int w, int h)
     m_h = h;
 }
 
-void RenderWindow::drawLastAndComputeNext()
-{
-    // Load current textures
-    char* topTexData = &m_sim->m_board[1*bArea];
-    char* botTexData = &m_sim->m_board[0];
-    //char* texData = &m_sim->m_displayBoard[0][0];
-    m_boardTopTexture->updateData(topTexData);
-    m_boardBotTexture->updateData(botTexData);
-
-    // Draw
-    update();
-    // Compute next simulation state
-    //m_sim->randomStep();
-    m_sim->randomStepGPU();
-}
-
 void RenderWindow::drawCurrentBoards()
 {
     // Load current textures
@@ -165,21 +124,18 @@ void RenderWindow::drawCurrentBoards()
     update();
 }
 
+void RenderWindow::drawLastAndComputeNext()
+{
+    drawCurrentBoards();
+    // Compute next simulation state
+    //m_sim->randomStep();
+    m_sim->randomStepGPU();
+}
+
 void RenderWindow::computeNext()
 {
     // Compute next simulation state
     m_sim->randomStep();
-}
-
-void RenderWindow::oneKSteps()
-{
-    //drawCurrentBoards();
-    for(int stepIndex = 0; stepIndex < 1000; stepIndex++)
-    {
-        computeNext();
-        drawCurrentBoards();
-    }
-    //drawCurrentBoards();
 }
 
 void RenderWindow::recordFile(int steps, double start_kT , double end_kT, int kT_rampLength,
@@ -231,54 +187,41 @@ void RenderWindow::paintGL()
 {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    // Draw
-
     // Bind the shader object
     m_shader1->bind();
 
 
     // Bind the textures
     m_boardTopTexture->m_texture->bind(0);
-    //m_textureA->m_texture->bind(1);
-    //m_textureB->bind(2);
-    //m_textureC->bind(3);
     m_boardBotTexture->m_texture->bind(4);
 
     m_mesh1->draw(GL_TRIANGLES, m_indexCount);
 
     m_boardBotTexture->m_texture->release(4);
-    //m_textureC->release(3);
-    //m_textureB->release(2);
-    //m_textureA->m_texture->release(1);
     m_boardTopTexture->m_texture->release(0);
 }
 
-
+// TODO: remove all of these (I think I can just connect the slots of the sim directly to signals in MainWindow)
 void RenderWindow::sliderUpdateTemp(float sliderVal)
 {
     m_sim->updateTemp(sliderVal);
 }
-
 void RenderWindow::sliderUpdateTension(float sliderVal)
 {
     m_sim->updateTension(sliderVal);
 }
-
 void RenderWindow::sliderUpdateNearestNeighbor(float sliderVal)
 {
     m_sim->updateNearestNeighbor(sliderVal);
 }
-
 void RenderWindow::sliderUpdateSecondNearestNeighbor(float sliderVal)
 {
     m_sim->updateSecondNearestNeighbor(sliderVal);
 }
-
 void RenderWindow::sliderUpdateCrossLayerComplement(float sliderVal)
 {
     m_sim->updateCrossLayerComplement(sliderVal);
 }
-
 void RenderWindow::sliderUpdateCrossLayerNearestNeighbor(float sliderVal)
 {
     m_sim->updateCrossLayerNearestNeighbor(sliderVal);
@@ -316,12 +259,25 @@ void RenderWindow::updateShowBot()
     paintGL();
     doneCurrent();
 }
+
 void RenderWindow::updateVertices(std::vector<float> newVertices)
 {
     m_mesh1->updateVertData(newVertices);
 }
 
 void RenderWindow::wheelEvent(QWheelEvent* event) 
+{
+    if(event->modifiers() & Qt::ShiftModifier)
+    {
+        std::cout << "shift mod" << std::endl;
+    }
+    else // if no other key pressed
+    {
+        zoom(event);
+    }
+}
+
+void RenderWindow::zoom(QWheelEvent* event) 
 {
     float zoomScale;
     int wheelMove = event->angleDelta().y();
@@ -344,30 +300,80 @@ void RenderWindow::wheelEvent(QWheelEvent* event)
     }
     m_mesh1->writeCurrentVertsWithPositions(globalScaledVerts);
     update();
+
 }
 
 void RenderWindow::mousePressEvent(QMouseEvent* event)
 {
-    //mouseInitPosition = event->position();
-    mouseInitPosition = {(float) event->position().x(),(float) -event->position().y()};
+    if(event->button() == Qt::RightButton)
+    {
+        rightMousePress(event);
+    }
+    else if (event->button() == Qt::LeftButton)
+    {
+        leftMousePress(event);
+    }
 }
 
-void RenderWindow::mouseReleaseEvent(QMouseEvent* event)
+void RenderWindow::leftMousePress(QMouseEvent* event)
+{
+    m_mouseInitPosition = {(float) event->position().x(),(float) -event->position().y()};
+}
+
+void RenderWindow::rightMousePress(QMouseEvent* event)
+{
+    float normX = (event->position().x())/(((float)m_w)/2) - 1;
+    float normY = -((event->position().y())/(((float)m_h)/2) - 1);
+
+    Position brushPos = {normX,normY};
+    brushPos.print();
+}
+void RenderWindow::leftMouseRelease(QMouseEvent* event)
 {
     m_mesh1->loadBufferToVert();
 }
-
-void RenderWindow::mouseMoveEvent(QMouseEvent* event) 
+void RenderWindow::rightMouseRelease(QMouseEvent* event)
+{
+}
+void RenderWindow::leftMouseDrag(QMouseEvent* event)
 {
     // For some reason the vertical axis is flipped, so take the negative
     Position mousePos = {(float) event->position().x(),(float) -event->position().y()};
     
-    Position delta = mousePos.subtract(mouseInitPosition);
+    Position delta = mousePos.subtract(m_mouseInitPosition);
 
     delta = {delta.x * (2/(float)m_w), delta.y * (2/(float)m_h)};
     // move the quad vertices by that delta scaled by window resolution
     m_mesh1->additiveUpdateVertData(delta);
     update();
+
+}
+void RenderWindow::rightMouseDrag(QMouseEvent* event)
+{
+}
+
+void RenderWindow::mouseReleaseEvent(QMouseEvent* event)
+{
+    if(event->button() == Qt::RightButton)
+    {
+        rightMouseRelease(event);
+    }
+    else if (event->button() == Qt::LeftButton)
+    {
+        leftMouseRelease(event);
+    }
+}
+
+void RenderWindow::mouseMoveEvent(QMouseEvent* event) 
+{
+    if(event->buttons() == Qt::RightButton)
+    {
+        rightMouseDrag(event);
+    }
+    else if (event->buttons() == Qt::LeftButton)
+    {
+        leftMouseDrag(event);
+    }
 }
 
 void RenderWindow::printToImageFile(std::string fileName)

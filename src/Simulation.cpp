@@ -25,7 +25,6 @@ m_crossLayerBoundaryFactor(crossLayerBoundaryFactor)
         auto uniqueSeed = seed ^ (idx[0] * 2654435761u); // Knuth multiplier
         // Make an array of random integers (1 for each site) to init the engines
         engs[idx] = oneapi::dpl::minstd_rand(uniqueSeed);
-        //engs[idx] = oneapi::dpl::minstd_rand(seed);
     });
     }).wait();
 

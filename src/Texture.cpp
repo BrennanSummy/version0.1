@@ -19,8 +19,8 @@ Texture::Texture(const std::string& path): m_width(0),m_height(0),m_bytesPerPixe
         // Desktop
         img = img.flipped();
     }
-    qDebug() << img.size();
-    qDebug() << img.format();
+    //qDebug() << img.size();
+    //qDebug() << img.format();
 
     m_texture = std::make_unique<QOpenGLTexture>(QOpenGLTexture::Target2D);
     m_texture->setSize(img.width(),img.height());

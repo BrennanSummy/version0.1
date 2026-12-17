@@ -5,16 +5,7 @@
 #include <QOpenGLFunctions_3_3_Core> // Update version if necessary
 #include <QOpenGLShaderProgram>
 #include <vector>
-struct Position
-{
-    float x;
-    float y;
-    public:
-    //Position subtract(Position v1, Position v2){Position pos = {{v1.x-v2.x},{v1.y-v2.y}}; return pos;}
-    Position add(Position v2){Position pos = {{x+v2.x},{y+v2.y}}; return pos;}
-    Position subtract(Position v2){Position pos = {{x-v2.x},{y-v2.y}}; return pos;}
-    Position scale(float scalar){Position pos = {scalar * x, scalar * y}; return pos;}
-};
+#include "structs.h"
 
 class Mesh: protected QOpenGLFunctions_3_3_Core
 {
